@@ -12,6 +12,12 @@ type ApiError = { error: string };
 
 const roleOptions = ["All", "TCP", "LCT", "Supervisor"];
 
+// Use a single axios instance so the API base can be configured via env var.
+// Defaults to /api for local dev, which is proxied by Vite.
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE ?? "/api",
+});
+
 function App() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -44,9 +50,9 @@ function App() {
   useEffect(() => {
     const load = async () => {
       const [emp, jb, sch] = await Promise.all([
-        axios.get<Employee[]>("/api/employees"),
-        axios.get<Job[]>("/api/jobs"),
-        axios.get<Assignment[]>("/api/schedule"),
+        api.get<Employee[]>("/employees"),
+        api.get<Job[]>("/jobs"),
+        api.get<Assignment[]>("/schedule"),
       ]);
       setEmployees(emp.data);
       setJobs(jb.data);
@@ -74,7 +80,7 @@ function App() {
     }
     setBusy(true);
     try {
-      const resp = await axios.post<Assignment | ApiError>("/api/assign", {
+      const resp = await api.post<Assignment | ApiError>("/assign", {
         employeeId: selectedEmployee,
         jobId: selectedJob,
       });
@@ -105,7 +111,7 @@ function App() {
     if (!pendingDelete) return;
     setError("");
     try {
-      await axios.delete(`/api/assign/${pendingDelete.id}`);
+      await api.delete(`/assign/${pendingDelete.id}`);
       setSchedule((prev) => prev.filter((s) => s.id !== pendingDelete.id));
       setPendingDelete(null);
     } catch (err: any) {
